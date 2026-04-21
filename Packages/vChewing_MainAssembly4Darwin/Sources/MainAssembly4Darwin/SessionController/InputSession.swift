@@ -41,6 +41,9 @@ public final class InputSession: @MainActor SessionProtocol, Sendable {
   /// 一個共用辭典，專門用來給每個副本用的 isASCIIMode 追蹤用餐數。
   public static var isASCIIModeForEachClient: [String: Bool] = [:]
 
+  /// Mixed input mode 全域狀態，跨所有 session 共用。
+  public static var isMixedInputModeGlobal = false
+
   public static var current: InputSession? {
     get { _current }
     set { _current = newValue }
@@ -83,6 +86,16 @@ public final class InputSession: @MainActor SessionProtocol, Sendable {
 
   /// 上一個被處理過的鍵盤事件。
   public var previouslyHandledEvents = [KBEvent]()
+
+  /// Mixed input mode handler — manages the raw keystroke buffer
+  /// and bopomofo validation for delayed evaluation.
+  let mixedInputHandler = MixedInputHandler()
+
+  /// Whether mixed input mode is currently active (backed by static var for persistence).
+  var isMixedInputMode: Bool {
+    get { Self.isMixedInputModeGlobal }
+    set { Self.isMixedInputModeGlobal = newValue }
+  }
 
   /// 當前副本的客體是否是輸入法本體？
   public var isServingIMEItself: Bool = false

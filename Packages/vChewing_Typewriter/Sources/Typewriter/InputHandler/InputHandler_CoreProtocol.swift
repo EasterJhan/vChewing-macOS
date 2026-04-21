@@ -753,7 +753,7 @@ extension InputHandlerProtocol {
 
   /// 向漸退引擎詢問可能的選字建議、且套用給組字器內的當前游標位置。
   @discardableResult
-  func retrievePOMSuggestions(
+  public func retrievePOMSuggestions(
     apply: Bool,
     rawCandidates: [Megrez.KeyValuePaired]? = nil
   )

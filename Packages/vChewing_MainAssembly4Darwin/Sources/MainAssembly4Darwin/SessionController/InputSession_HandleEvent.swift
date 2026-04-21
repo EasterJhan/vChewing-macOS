@@ -111,6 +111,23 @@ extension SessionProtocol {
       return true // Adobe Photoshop 相容：對 JIS 英數切換鍵傳入事件一律立刻返回 true。
     }
 
+    // Ctrl+Shift+M: 切換 Mixed Input 模式。
+    if let session = self as? InputSession,
+       event.isControlHold, event.isShiftHold,
+       event.keyCode == 46 { // keyCode 46 = 'm'
+      session.isMixedInputMode.toggle()
+      if !session.isMixedInputMode, !session.mixedInputHandler.isEmpty {
+        // Exiting mixed input mode — commit any pending buffer.
+        let text = session.mixedInputHandler.rawBuffer
+        session.mixedInputHandler.clearBuffer()
+        switchState(.ofCommitting(textToCommit: text))
+      }
+      Notifier.notify(
+        message: session.isMixedInputMode ? "Mixed Input ON" : "Mixed Input OFF"
+      )
+      return true
+    }
+
     // MARK: 針對客體的具體處理
 
     /// 這裡仍舊需要判斷 flags。之前使輸入法狀態卡住無法敲漢字的問題已在 InputHandler 內修復。
@@ -179,6 +196,12 @@ extension SessionProtocol {
     // 此時追加檢查選字窗是否有在正常顯示。
     if state.isCandidateContainer, !(ui?.candidateUI?.visible ?? false) {
       toggleCandidateUIVisibility(true, refresh: true)
+    }
+
+    // === Mixed Input Mode 前處理 ===
+    if let session = self as? InputSession, session.isMixedInputMode,
+       let mixedResult = session.handleMixedInput(event: eventToDeal) {
+      return mixedResult
     }
 
     /// 直接交給 commonEventHandler 來處理。
